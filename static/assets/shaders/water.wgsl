@@ -170,7 +170,7 @@ fn vertex(vertex: Vertex) -> WaterVertexOutput {
 
     // Mode 0: Synced flowing river wave displacement + rapid haystacks
     if (mode < 0.5) {
-        let dist_from_shore = wdata.g * 24.0 - 2.0;
+        let dist_from_shore = wdata.g * 32.0 - 2.0;
         let rapid = wdata.b;
         let bank_factor = wdata.r;
         let dampen = smoothstep(-0.3, 4.2, dist_from_shore) * water.params.z;
@@ -353,7 +353,7 @@ fn fragment(vin: WaterVertexOutput) -> @location(0) vec4<f32> {
     // MODE 0: Pure C-Infinity Wave + Hardware-Filtered FFT Biome Whitewater
     // =========================================================================
     let bank_factor = vin.wdata.r;
-    let dist_from_shore = vin.wdata.g * 24.0 - 2.0;
+    let dist_from_shore = vin.wdata.g * 32.0 - 2.0;
     let rapid = vin.wdata.b;
     let wave_crest = vin.wdata.a;
 
