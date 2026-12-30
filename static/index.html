@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Rapid Rush — Native 3D Whitewater Racing</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232edce0'/%3E%3Cstop offset='1' stop-color='%230284c7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%2307111c'/%3E%3Cpath d='M10 42c7-6 14-6 22 0s15 6 22 0' fill='none' stroke='url(%23g)' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M16 30l16-16 16 16' fill='none' stroke='%23ffc247' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-deep: #06101b;
+      --bg-mid: #0c2135;
+      --glass-bg: rgba(10, 18, 28, 0.80);
+      --glass-border: rgba(178, 224, 245, 0.22);
+      --accent-cyan: #2edce0;
+      --accent-gold: #ffc247;
+      --accent-coral: #eb6129;
+      --text-primary: #f7fcff;
+      --text-muted: rgba(184, 209, 230, 0.86);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 65% 28%, #13324c 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+      color: var(--text-primary);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #bevy-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      touch-action: none;
+    }
+
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 62% 30%, rgba(20, 56, 82, 0.92) 0%, rgba(6, 16, 27, 0.98) 72%);
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #loading-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-card {
+      width: 100%;
+      max-width: 420px;
+      padding: 30px 28px 26px;
+      background: var(--glass-bg);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 18px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+    }
+
+    .title {
+      margin: 0;
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1.02;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: var(--accent-gold);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .divider {
+      height: 1.5px;
+      background: linear-gradient(90deg, rgba(46, 220, 224, 0.45), rgba(46, 220, 224, 0.05));
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    #loader-percent {
+      font-weight: 700;
+      color: var(--accent-cyan);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      padding: 1.5px;
+      border-radius: 999px;
+      background: rgba(5, 11, 18, 0.92);
+      border: 1px solid rgba(178, 224, 245, 0.22);
+      overflow: hidden;
+    }
+
+    #loader-bar {
+      width: 6%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-cyan), #62f2f5);
+      transition: width 0.16s ease-out;
+    }
+
+    .loader-hint {
+      font-size: 11.5px;
+      color: rgba(184, 209, 230, 0.72);
+      text-align: center;
+      letter-spacing: 0.02em;
+    }
+
+    #loader-error {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(220, 48, 48, 0.18);
+      border: 1px solid rgba(255, 110, 110, 0.48);
+      color: #ffd4d4;
+      font-size: 12.5px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    #loader-error.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="bevy-canvas" tabindex="0"></canvas>
+  </div>
+
+  <div id="loading-overlay" role="status" aria-live="polite">
+    <div class="loader-card">
+      <div>
+        <div class="eyebrow">Whitewater Slalom | WebAssembly 3D</div>
+        <h1 class="title">RAPID RUSH</h1>
+        <p class="subtitle">4 Biomes &bull; 15 River Elements &bull; Live Multiplayer</p>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <div class="progress-header">
+          <span id="loader-status">Connecting to engine...</span>
+          <span id="loader-percent">0%</span>
+        </div>
+        <div class="progress-track" style="margin-top: 8px;">
+          <div id="loader-bar"></div>
+        </div>
+      </div>
+
+      <div id="loader-error" role="alert"></div>
+      <div class="loader-hint">WASD Steer | SPACE Power Stroke | M Map | C View</div>
+    </div>
+  </div>
+
+  <script type="module">
+    const overlay = document.getElementById("loading-overlay");
+    const statusEl = document.getElementById("loader-status");
+    const percentEl = document.getElementById("loader-percent");
+    const barEl = document.getElementById("loader-bar");
+    const errorEl = document.getElementById("loader-error");
+    const canvas = document.getElementById("bevy-canvas");
+
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    canvas.addEventListener("pointerdown", () => canvas.focus());
+
+    function setProgress(pct, label) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      barEl.style.width = `${clamped}%`;
+      percentEl.textContent = `${clamped}%`;
+      if (label) statusEl.textContent = label;
+    }
+
+    function showError(message) {
+      statusEl.textContent = "Failed to launch engine";
+      errorEl.textContent = message;
+      errorEl.classList.add("visible");
+    }
+
+    function hideOverlay() {
+      setProgress(100, "Launching river...");
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          overlay.classList.add("hidden");
+          canvas.focus();
+        });
+      });
+    }
+
+    async function fetchWasmWithProgress(url) {
+      const resp = await fetch(url);
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status} loading ${url}`);
+      }
+      const total = Number(resp.headers.get("content-length") || 0);
+      if (!resp.body || !total) {
+        setProgress(55, "Downloading WebAssembly engine...");
+        const buf = await resp.arrayBuffer();
+        setProgress(85, "Compiling WebAssembly & WebGL2 shaders...");
+        return buf;
+      }
+
+      const reader = resp.body.getReader();
+      const chunks = [];
+      let received = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.byteLength;
+        const mbDone = (received / (1024 * 1024)).toFixed(1);
+        const mbTotal = (total / (1024 * 1024)).toFixed(1);
+        const pct = 5 + (received / total) * 80;
+        setProgress(pct, `Downloading engine... ${mbDone} / ${mbTotal} MB`);
+      }
+
+      const merged = new Uint8Array(received);
+      let offset = 0;
+      for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      setProgress(90, "Compiling WebAssembly & WebGL2 shaders...");
+      return merged.buffer;
+    }
+
+    async function boot() {
+      // Quick WebGL2 preflight check
+      const probe = document.createElement("canvas").getContext("webgl2");
+      if (!probe) {
+        showError("WebGL2 is required to run Rapid Rush 3D in the browser.");
+        return;
+      }
+
+      try {
+        setProgress(4, "Loading Bevy runtime...");
+        const mod = await import("/wasm/rapid_rush_native.js");
+        const init = mod.default;
+
+        const wasmBuffer = await fetchWasmWithProgress("/wasm/rapid_rush_native_bg.wasm");
+        setProgress(94, "Initializing 3D alpine river...");
+
+        // Bevy/winit uses a benign sentinel exception to hand off control to the browser RAF loop.
+        try {
+          await init({ module_or_path: wasmBuffer });
+        } catch (err) {
+          const msg = String(err && err.message ? err.message : err);
+          if (!msg.includes("Using exceptions for control flow")) {
+            throw err;
+          }
+        }
+
+        hideOverlay();
+      } catch (err) {
+        console.error("[rapid-rush] WASM boot error:", err);
+        showError(String(err && err.message ? err.message : err));
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>
